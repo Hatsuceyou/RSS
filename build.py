@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""初瀬夕 活動まとめ: 4つのRSSをマージして index.html と feed.xml を生成する。
-依存なし (標準ライブラリのみ). GitHub Actions で定期実行する想定。
-"""
+
 import urllib.request, xml.etree.ElementTree as ET, html, re, sys, time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime, format_datetime
