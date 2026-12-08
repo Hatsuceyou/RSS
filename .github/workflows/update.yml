@@ -1,0 +1,22 @@
+name: update-activity-feed
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # 30分おきに自動更新
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python build.py
+      - name: Commit if changed
+        run: |
+          git config user.name "activity-bot"
+          git config user.email "bot@example.com"
+          git add index.html feed.xml
+          git diff --cached --quiet || git commit -m "auto update"
+          git push
