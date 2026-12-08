@@ -8,11 +8,13 @@ FEEDS = [
     {"id": "main",    "label": "X メイン",   "account": "@Hatsuce",      "url": "https://fxtwitter.com/hatsuce/feed.xml",      "link": "https://x.com/Hatsuce"},
     {"id": "sub",     "label": "X サブ",     "account": "@82cechan",     "url": "https://fxtwitter.com/82cechan/feed.xml",     "link": "https://x.com/82cechan"},
     {"id": "act",     "label": "X 活動",     "account": "@kenyamasugar", "url": "https://fxtwitter.com/kenyamasugar/feed.xml", "link": "https://x.com/kenyamasugar"},
-    {"id": "bsky",    "label": "Bluesky",    "account": "@hatsuce.bsky.social", "url": "https://bsky.app/profile/hatsuce.bsky.social/rss", "link": "https://bsky.app/profile/hatsuce.bsky.social"},
+    {"id": "bsky",    "label": "Bluesky",    "account": "@hatsuce.bsky.social", "url": "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=hatsuce.bsky.social&limit=30", "link": "https://bsky.app/profile/hatsuce.bsky.social"},
     {"id": "blog",    "label": "ブログ",     "account": "りす耳中華街",   "url": "https://risumimi.jp/?mode=rss",                 "link": "https://risumimi.jp/"},
 ]
-SITE_TITLE = "You-Hatsuce Activity"
-SITE_DESC = "X、Bluesky、ブログの更新まとめ。"
+FEED_TITLE = "You-Hatsuce Activity"
+PAGE_TITLE = "Hatsuceyou"
+SITE_TITLE = "Hatsuceyou-Activity"
+SITE_DESC = "ここにないものはないらしい Update/30min"
 
 def fetch(url, tries=3):
     last = None
@@ -29,7 +31,35 @@ def clean(text, limit=None):
     text = re.sub(r"\s+", " ", text).strip()
     return text[:limit] + ("…" if limit and len(text) > limit else "") if limit else text
 
+def parse_bluesky(src):
+    """Bluesky has no working /rss for bots (403), so use the public ATProto API."""
+    import json as _json
+    items = []
+    try:
+        data = _json.loads(fetch(src["url"]))
+    except Exception as e:
+        print(f"WARN: {src['label']} 取得失敗: {e}", file=sys.stderr); return items
+    for f in data.get("feed", []):
+        post = f.get("post", {})
+        rec = post.get("record", {}) or {}
+        text = clean(rec.get("text") or "")
+        if not text:
+            continue
+        uri = post.get("uri") or ""
+        rkey = uri.rsplit("/", 1)[-1] if "/" in uri else ""
+        link = f"https://bsky.app/profile/hatsuce.bsky.social/post/{rkey}" if rkey else src["link"]
+        try:
+            dt = datetime.fromisoformat((post.get("indexedAt") or "").replace("Z", "+00:00"))
+        except Exception:
+            dt = datetime.now(timezone.utc)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        items.append({"source": src, "title": text, "desc": text, "link": link, "dt": dt})
+    return items
+
 def parse_feed(src):
+    if src["id"] == "bsky":
+        return parse_bluesky(src)
     items = []
     try:
         root = ET.fromstring(fetch(src["url"]))
@@ -63,7 +93,7 @@ def main():
             f"<pubDate>{format_datetime(x['dt'])}</pubDate>"
             f"<description>{html.escape('' if x['desc'].startswith(x['title']) else x['desc'][:500])}</description></item>\n")
     feed_xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
-        f"<title>{SITE_TITLE}</title><link>./</link><description>{SITE_DESC}</description>"
+        f"<title>{FEED_TITLE}</title><link>./</link><description>{SITE_DESC}</description>"
         f"<lastBuildDate>{format_datetime(now)}</lastBuildDate>{rss_items}</channel></rss>")
     open("feed.xml", "w", encoding="utf-8").write(feed_xml)
 
@@ -87,7 +117,7 @@ def main():
                 f'<a href="{html.escape(x["link"])}" target="_blank" rel="noopener">元投稿を見る →</a></article>\n')
     page = f"""<!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{SITE_TITLE}</title>
+<title>{PAGE_TITLE}</title>
 <style>
 *{{border-radius:0 !important}}
 body{{margin:0;font-family:sans-serif;background:#fff;color:#111}}
@@ -110,12 +140,12 @@ footer{{max-width:720px;margin:0 auto;padding:0 16px 28px;font-size:11px;color:#
 </style></head><body>
 <header><h1>{SITE_TITLE}</h1><p>{SITE_DESC}</p>
 <nav>
-<a href="https://github.com/Hatsuceyou" target="_blank" rel="noopener">GitHub: Hatsuceyou</a>
-<a href="https://x.com/Hatsuce" target="_blank" rel="noopener">X @Hatsuce</a>
-<a href="https://x.com/82cechan" target="_blank" rel="noopener">X @82cechan</a>
-<a href="https://x.com/kenyamasugar" target="_blank" rel="noopener">X @kenyamasugar</a>
-<a href="https://bsky.app/profile/2doath.bsky.social" target="_blank" rel="noopener">Bluesky @2doath.bsky.social</a>
-<a href="https://risumimi.jp/" target="_blank" rel="noopener">りす耳中華街</a>
+<a href="https://github.com/Hatsuceyou" target="_blank" rel="noopener">Links</a>
+<a href="https://x.com/Hatsuce" target="_blank" rel="noopener">X-Main</a>
+<a href="https://x.com/82cechan" target="_blank" rel="noopener">X-Sub</a>
+<a href="https://x.com/kenyamasugar" target="_blank" rel="noopener">X-Activity</a>
+<a href="https://bsky.app/profile/hatsuce.bsky.social" target="_blank" rel="noopener">Bluesky</a>
+<a href="https://risumimi.jp/" target="_blank" rel="noopener">Blog</a>
 </nav>
 <p style="margin-top:8px">最終更新: {now.strftime("%Y/%m/%d %H:%M")} UTC</p></header>
 <main><div class="filters"><button class="chip on" data-f="all">全部</button>{badges}</div>
