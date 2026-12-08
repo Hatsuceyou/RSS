@@ -8,7 +8,7 @@ FEEDS = [
     {"id": "main",    "label": "X メイン",   "account": "@Hatsuce",      "url": "https://fxtwitter.com/hatsuce/feed.xml",      "link": "https://x.com/Hatsuce"},
     {"id": "sub",     "label": "X サブ",     "account": "@82cechan",     "url": "https://fxtwitter.com/82cechan/feed.xml",     "link": "https://x.com/82cechan"},
     {"id": "act",     "label": "X 活動",     "account": "@kenyamasugar", "url": "https://fxtwitter.com/kenyamasugar/feed.xml", "link": "https://x.com/kenyamasugar"},
-    {"id": "bsky",    "label": "Bluesky",    "account": "@2doath.bsky.social", "url": "https://bsky.app/profile/2doath.bsky.social/rss", "link": "https://bsky.app/profile/2doath.bsky.social"},
+    {"id": "bsky",    "label": "Bluesky",    "account": "@hatsuce.bsky.social", "url": "https://bsky.app/profile/hatsuce.bsky.social/rss", "link": "https://bsky.app/profile/hatsuce.bsky.social"},
     {"id": "blog",    "label": "ブログ",     "account": "りす耳中華街",   "url": "https://risumimi.jp/?mode=rss",                 "link": "https://risumimi.jp/"},
 ]
 SITE_TITLE = "You-Hatsuce Activity"
