@@ -43,7 +43,7 @@ def parse_bluesky(src):
         post = f.get("post", {})
         rec = post.get("record", {}) or {}
         text = clean(rec.get("text") or "")
-        if not text:
+        if not text or text.startswith("@"):
             continue
         uri = post.get("uri") or ""
         rkey = uri.rsplit("/", 1)[-1] if "/" in uri else ""
@@ -68,6 +68,9 @@ def parse_feed(src):
     for it in root.findall(".//item"):
         title = clean(it.findtext("title") or "")
         desc = clean(it.findtext("description") or "")
+        # X: @で始まる投稿はリプライなので除外する
+        if src["id"] in ("main", "sub", "act") and (title.startswith("@") or desc.startswith("@")):
+            continue
         if not title: title = desc[:60]
         raw_date = it.findtext("pubDate") or it.findtext("{http://purl.org/dc/elements/1.1/}date")
         try: dt = parsedate_to_datetime(raw_date) if raw_date and "," in raw_date else datetime.fromisoformat((raw_date or "").replace("Z", "+00:00"))
